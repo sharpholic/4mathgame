@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>소수점 우주 탐험가</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            background-color: #0c1445; background-image: radial-gradient(circle, #1a237e 0%, #0c1445 100%);
+            color: #E0E0E0; font-family: 'Noto Sans KR', sans-serif; display: flex;
+            justify-content: center; align-items: center; height: 100vh; margin: 0; text-align: center; overflow: hidden;
+        }
+        #game-container {
+            background-color: rgba(0, 0, 0, 0.7); padding: 40px; border-radius: 25px;
+            box-shadow: 0 0 40px rgba(135, 206, 250, 0.7); width: 95%; max-width: 850px; height: 95%; max-height: 700px;
+            border: 2px solid #87cefa; display: flex; flex-direction: column;
+        }
+        h1, h2 { font-family: 'Orbitron', sans-serif; text-shadow: 0 0 10px; }
+        h1 { color: #4CAF50; font-size: 2.5em; } h2 { color: #ffa07a; }
+
+        .panel { display: none; width: 100%; height: 100%; flex-direction: column; justify-content: center; align-items: center; }
+        
+        .btn {
+            background-image: linear-gradient(45deg, #007bff, #0056b3);
+            color: white; padding: 15px 30px; border: none; border-radius: 50px;
+            font-size: 1.2em; cursor: pointer; transition: all 0.3s ease; margin: 5px;
+        }
+        .btn:hover { transform: translateY(-5px); }
+        .btn:active {
+            transform: translateY(-2px) scale(0.98);
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        /* --- 튜토리얼 공통 스타일 --- */
+        .tutorial-container {
+            border: 2px dashed #87cefa; border-radius: 15px; padding: 25px;
+            width: 90%; background-color: rgba(0,0,0,0.3); margin: 15px 0;
+        }
+        .tutorial-number-box {
+            background-color: #111; border-radius: 10px;
+            font-family: 'Orbitron', sans-serif; font-size: 3em;
+            display: flex; justify-content: center; align-items: center;
+            position: relative; height: 80px; overflow: hidden;
+        }
+        .tutorial-controls { margin: 25px 0; display: flex; justify-content: center; gap: 15px; flex-wrap: wrap;}
+        .tut-btn { 
+            padding: 10px 20px; font-size: 1em; 
+            background-image: linear-gradient(45deg, #6c5ce7, #a29bfe);
+        }
+        .tutorial-explanation {
+            min-height: 40px; font-size: 1.1em; color: #4CAF50;
+            font-weight: bold; transition: opacity 0.3s;
+        }
+        .tutorial-panel p { font-size: 1.1em; margin: 5px 0 10px 0; }
+        
+        /* --- 튜토리얼 2단계: 숫자 이동 --- */
+        #fixed-decimal-point {
+            position: absolute; width: 5px; height: 100%;
+            background-color: #ffdd57; box-shadow: 0 0 10px #ffdd57;
+            z-index: 2;
+        }
+        #digit-strip {
+            position: absolute; display: flex;
+            transition: transform 0.5s ease-in-out;
+        }
+        .digit { width: 40px; text-align: center; }
+
+        /* --- 튜토리얼 3단계: 소수점 이동 --- */
+        #tut3-number-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .tut3-digit {
+            width: 40px; /* 고정 너비로 정확한 계산 */
+            text-align: center;
+        }
+        #tut3-decimal-point {
+            color: #ffdd57; position: absolute; font-size: 0.8em;
+            transition: transform 0.5s ease-in-out;
+        }
+
+        /* --- 튜토리얼 4단계: 0 채우기 (수정된 부분) --- */
+        #tut4-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+            font-size: 0.9em; /* 긴 숫자를 표시하기 위해 폰트 크기 살짝 조정 */
+        }
+        #tut4-placeholder-zero {
+            opacity: 0;
+            color: #ff5252;
+            transition: opacity 0.5s ease-in-out 0.2s;
+        }
+        #tut4-decimal-point {
+            color: #ffdd57;
+            transition: transform 0.5s ease-in-out;
+            order: 2; /* 순서 변경을 위해 order 속성 사용 */
+        }
+        #tut4-digit-3 { order: 1; }
+        #tut4-digit-1 { order: 3; }
+        /* --- 튜토리얼 스타일 끝 --- */
+
+
+        .game-panel-content { flex-grow: 1; display: flex; flex-direction: column; justify-content: space-around; width: 100%; }
+        #progress-bar-container { width: 100%; background-color: #333; border-radius: 5px; margin-bottom: 20px; }
+        #progress-bar { width: 0%; height: 20px; background-image: linear-gradient(45deg, #4CAF50, #81C784); transition: width 0.5s; }
+        #mission-display { font-size: 1.5em; font-weight: bold; margin-bottom: 20px;}
+        #mission-display strong { color: #ffdd57; }
+        #interaction-area { display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; position: relative; min-height: 250px; align-items: center; }
+        
+        .planet {
+            background: linear-gradient(145deg, #a8dadc, #457b9d); border: 3px solid #f1faee;
+            border-radius: 50%; width: 140px; height: 140px; font-size: 1.5em; cursor: pointer;
+            display: flex; justify-content: center; align-items: center; text-align: center;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .planet:hover { transform: scale(1.05); box-shadow: 0 0 20px rgba(135, 206, 250, 0.8); }
+        .planet:active { transform: scale(0.95); border-color: #ffdd57; }
+
+        #input-answer { padding: 15px; font-size: 1.5em; text-align: center; border-radius: 10px; }
+        
+        @keyframes moveVirus { from { left: -100px; } to { left: 100%; } }
+        .virus {
+            position: absolute; top: 0;
+            width: 100px; height: 100px; background: radial-gradient(circle, #ff416c, #ff4b2b);
+            border-radius: 50%; display: flex; justify-content: center; align-items: center;
+            font-size: 1.2em; font-family: 'Orbitron';
+            animation: moveVirus 12s linear;
+        }
+        #cannon-dock { display: flex; justify-content: space-around; width: 100%; margin-top: 120px; }
+        .cannon {
+            width: 80px; height: 80px; background: #495057; border: 2px solid #adb5bd;
+            border-radius: 15px; color: white; font-size: 1.1em;
+            display: flex; justify-content: center; align-items: center; cursor: grab;
+        }
+
+        #charge-meter-container { width: 80%; height: 50px; background-color: #333; border: 3px solid #87cefa; border-radius: 25px; margin: 20px auto; }
+        #charge-bar { width: 0%; height: 100%; background-image: linear-gradient(45deg, #fbc531, #f9ca24); border-radius: 20px; transition: width 0.5s ease-in-out; }
+        .charge-options { display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; margin-top: 20px; }
+        .charge-options .btn { padding: 15px 25px; font-size: 1.3em; }
+
+        #shooting-gallery { width: 100%; height: 350px; border: 2px dashed #87cefa; border-radius: 10px; position: relative; overflow: hidden; }
+        .target {
+            position: absolute; width: 100px; height: 100px; background: radial-gradient(circle, #a29bfe, #6c5ce7);
+            border-radius: 50%; display: flex; justify-content: center; align-items: center;
+            font-size: 1.3em; font-family: 'Orbitron'; cursor: pointer;
+            transition: transform 0.1s ease-out, box-shadow 0.1s ease-out;
+            animation: popUp 0.3s ease-out forwards;
+        }
+        .target:active { transform: scale(0.9); transition: transform 0.05s ease; }
+        .target.hit { background: radial-gradient(circle, #4CAF50, #28a745); transform: scale(1.2); box-shadow: 0 0 15px #4CAF50; }
+        .target.miss { background: radial-gradient(circle, #dc3545, #c82333); transform: scale(0.8); }
+
+        @keyframes popUp {
+            0% { transform: scale(0); opacity: 0; }
+            80% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        #shooting-question { font-size: 1.8em; margin-bottom: 10px; }
+        #shooting-lives { font-size: 1.2em; color: #dc3545; }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <div id="intro-panel" class="panel"><h1>✨ 새로운 발견 ✨</h1><p>여러분은 대한민국 최초의 청소년 우주 탐사대, **'팀 주피터'**의 일원으로 선발되었습니다.<br>본격적인 임무에 앞서, 소수점 이동 훈련을 시작합니다.</p><button id="btn-intro" class="btn">훈련 시작</button></div>
+        
+        <div id="tutorial-step1-panel" class="panel tutorial-panel">
+            <h2>훈련 1: 같은 수 만들기</h2>
+            <p>자연수 오른쪽 끝에 소수점과 0을 붙여도 같은 수입니다.</p>
+            <div class="tutorial-container">
+                <div class="tutorial-number-box" style="font-size: 2.5em;">
+                    <span id="tut1-number">35</span>
+                </div>
+                <div class="tutorial-explanation" id="tut1-explanation">
+                    아래 버튼을 눌러 35를 소수로 바꿔보세요.
+                </div>
+            </div>
+            <button class="btn tut-btn" onclick="showEquivalentDecimal()">소수점과 0 붙이기</button>
+            <button id="btn-tut-step1-next" class="btn" style="margin-top: 10px;">다음</button>
+        </div>
+
+        <div id="tutorial-step2-panel" class="panel tutorial-panel">
+            <h2>훈련 2: 숫자의 이동</h2>
+            <p>수를 10배 하면, 모든 숫자가 소수점을 기준으로 <strong style="color:#ffdd57">왼쪽</strong>으로 한 칸 이동합니다.</p>
+            <div class="tutorial-container">
+                <div class="tutorial-number-box">
+                    <div id="fixed-decimal-point"></div>
+                    <div id="digit-strip"></div>
+                </div>
+                <div class="tutorial-controls">
+                    <button class="btn tut-btn" onclick="moveDigits('left', 1, '숫자가 왼쪽으로 한 칸 이동해 10배 커졌어요!')">× 10 (왼쪽으로)</button>
+                    <button class="btn tut-btn" onclick="moveDigits('right', 1, '숫자가 오른쪽으로 한 칸 이동해 10배 작아졌어요!')">× <sup>1</sup>&frasl;<sub>10</sub> (오른쪽으로)</button>
+                </div>
+                <div class="tutorial-explanation" id="tut2-explanation">버튼을 눌러 숫자들을 이동시켜 보세요.</div>
+            </div>
+            <button id="btn-tut-step2-next" class="btn">다음</button>
+        </div>
+        
+        <div id="tutorial-step3-panel" class="panel tutorial-panel">
+            <h2>훈련 3: 소수점의 이동</h2>
+            <p>숫자 대신 <strong style="color:#ffdd57">소수점(🚀)이 움직인다</strong>고 생각할 수도 있습니다.</p>
+            <div class="tutorial-container">
+                <div class="tutorial-number-box">
+                    <div id="tut3-number-container">
+                        <span class="tut3-digit">1</span>
+                        <span class="tut3-digit">2</span>
+                        <span class="tut3-digit">3</span>
+                        <span class="tut3-digit">4</span>
+                        <span class="tut3-digit">5</span>
+                    </div>
+                    <div id="tut3-decimal-point">🚀</div>
+                </div>
+                <div class="tutorial-controls">
+                    <button class="btn tut-btn" onclick="moveDecimalPoint('right', 1, '소수점이 오른쪽으로 한 칸 이동해 10배 커졌어요!')">× 10 (오른쪽으로)</button>
+                    <button class="btn tut-btn" onclick="moveDecimalPoint('left', 1, '소수점이 왼쪽으로 한 칸 이동해 10배 작아졌어요!')">× <sup>1</sup>&frasl;<sub>10</sub> (왼쪽으로)</button>
+                </div>
+                <div class="tutorial-explanation" id="tut3-explanation">우주선을 조종해 소수점의 움직임을 보세요.</div>
+            </div>
+            <button id="btn-tut-step3-next" class="btn">다음</button>
+        </div>
+        
+        <div id="tutorial-step4-panel" class="panel tutorial-panel">
+            <h2>훈련 4: 빈자리에 0 채우기</h2>
+            <p>소수점을 옮겼을 때 자연수 자리가 비게 되면, 그 자리에 <strong style="color:#ffdd57">0</strong>을 써야 합니다.</p>
+            <div class="tutorial-container">
+                <div class="tutorial-number-box">
+                    <div id="tut4-container">
+                        <span id="tut4-placeholder-zero">0</span>
+                        <span id="tut4-digit-3">3</span>
+                        <div id="tut4-decimal-point">.</div>
+                        <span id="tut4-digit-1">1</span>
+                    </div>
+                </div>
+                <div class="tutorial-explanation" id="tut4-explanation">
+                    3.1에서 소수점을 왼쪽으로 옮기면 어떻게 될까요?
+                </div>
+            </div>
+            <button class="btn tut-btn" onclick="showPlaceholderZero()">× <sup>1</sup>&frasl;<sub>10</sub> 하기 (소수점 왼쪽 이동)</button>
+            <button id="btn-tut-step4-finish" class="btn" style="margin-top: 10px;">훈련 완료! 임무 시작</button>
+        </div>
+
+        <div id="mission1-intro-panel" class="panel"><h2>STAGE 1: 워프 드라이브 조정</h2><p>본격적인 탐사 전, '누리호-J'의 워프 드라이브를 데시멀 갤럭시에 맞게 조정해야 합니다.<br>훈련에서 배운 내용을 잘 기억하세요!</p><button id="btn-start-mission1" class="btn">시스템 점검 시작</button></div>
+        
+        <div id="mission2-intro-panel" class="panel"><h2>STAGE 2: 이상 신호 탐지</h2><p>항법 시스템 점검 완료! 이제 유성우 지대를 통과해야 합니다. 올바른 '계산 에너지'를 사용해 유성을 스캔하여 귀중한 정보를 수집하세요!</p><button id="btn-start-mission2" class="btn">유성우 지대 진입</button></div>
+        <div id="mission3-intro-panel" class="panel"><h2>STAGE 3: 미지의 웜홀 항해</h2><p>유성우 지대를 통과했습니다! 이제 은하 중심으로 향하는 '웜홀'의 좌표를 직접 계산하여 입력하고, 미지의 세계로 나아가야 합니다!</p><button id="btn-start-mission3" class="btn">웜홀 진입!</button></div>
+        <div id="mission4-intro-panel" class="panel"><h2>STAGE 4: 하이퍼드라이브 충전</h2><p>웜홀 통과 성공! 고대 유물의 동력 장치가 눈앞에 나타났지만 에너지가 고갈된 상태입니다. 빠르게 문제를 풀어 '하이퍼드라이브'를 100%까지 충전해 유물을 가동시키세요!</p><button id="btn-start-mission4" class="btn">에너지 충전 시작</button></div>
+        <div id="mission5-intro-panel" class="panel"><h2>FINAL STAGE: 소수점 사격장</h2><p>하이퍼드라이브 충전 완료! 유물이 가동되며 방어 시스템이 활성화되었습니다. 사방에서 나타나는 '데이터 표적'들! 중앙 컴퓨터의 지시에 따라 올바른 표적만을 정확히 명중시켜 최종 인증을 통과하세요!</p><button id="btn-start-mission5" class="btn">최종 인증 시작</button></div>
+        
+        <div id="game-panel" class="panel"><h2 id="mission-title"></h2><div id="progress-bar-container"><div id="progress-bar"></div></div><div class="game-panel-content"><div id="mission-display"></div><div id="interaction-area"></div></div></div>
+
+        <div id="end-panel" class="panel"><h2>🚀 위대한 탐험가들 🚀</h2><p><strong>모든 관문을 통과했습니다!</strong> 여러분 덕분에 인류는 우주의 비밀을 얻게 되었습니다. 이제 지구의 영웅으로서 자랑스럽게 귀환하세요!</p><button id="btn-restart-game" class="btn">새로운 탐사 시작</button></div>
+        <div id="gameover-panel" class="panel"><h2>⚠️ 탐사 실패... ⚠️</h2><p id="gameover-text"></p><button id="gameover-button" class="btn"></button></div>
+    </div>
+
+    <script>
+        const dom = {
+            panels: document.querySelectorAll('.panel'),
+            missionTitle: document.getElementById('mission-title'),
+            progressBar: document.getElementById('progress-bar'),
+            missionDisplay: document.getElementById('mission-display'),
+            interactionArea: document.getElementById('interaction-area'),
+            gameContainer: document.getElementById('game-container'),
+            gameOverPanel: document.getElementById('gameover-panel'),
+            gameOverText: document.getElementById('gameover-text'),
+            gameOverButton: document.getElementById('gameover-button'),
+        };
+        
+        function formatOp(op) { 
+            return op.includes('/') ? `&times; <sup>1</sup>&frasl;<sub>${op.split('/')[1]}</sub>` : `&times; ${op.replace('x','')}`; 
+        }
+
+        const missions = { /* 미션 데이터 */
+            1: { type: 'select', title: "STAGE 1: 워프 드라이브 조정", totalQuestions: 10, questions: [ { start: 3.14, op: 'x10', opText: formatOp('x10'), answer: 31.4, choices: [314, 0.314] }, { start: 250, op: '1/100', opText: formatOp('1/100'), answer: 2.5, choices: [25, 0.25] }, { start: 0.07, op: 'x100', opText: formatOp('x100'), answer: 7, choices: [70, 0.7] }, { start: 88.8, op: '1/10', opText: formatOp('1/10'), answer: 8.88, choices: [888, 0.888] }, { start: 0.125, op: 'x1000', opText: formatOp('x1000'), answer: 125, choices: [12.5, 1.25] },{ start: 6.28, op: 'x100', opText: formatOp('x100'), answer: 628, choices: [62.8, 6280] },{ start: 90, op: '1/1000', opText: formatOp('1/1000'), answer: 0.09, choices: [0.9, 9] },{ start: 0.001, op: 'x100', opText: formatOp('x100'), answer: 0.1, choices: [1, 10] },{ start: 505, op: '1/10', opText: formatOp('1/10'), answer: 50.5, choices: [5.05, 5050] },{ start: 42.195, op: 'x10', opText: formatOp('x10'), answer: 421.95, choices: [4.2195, 4219.5] } ] },
+            2: { type: 'defense', title: "STAGE 2: 이상 신호 탐지", totalQuestions: 9 },
+            3: { type: 'input', title: "STAGE 3: 미지의 웜홀 항해", totalQuestions: 10, questions: [ { start: 7.08, op: 'x100', opText: formatOp('x100'), answer: 708 }, { start: 199.9, op: 'x10', opText: formatOp('x10'), answer: 1999 }, { start: 25.5, op: '1/10', opText: formatOp('1/10'), answer: 2.55 }, { start: 3, op: '1/100', opText: formatOp('1/100'), answer: 0.03 }, { start: 0.012, op: 'x1000', opText: formatOp('x1000'), answer: 12 },{ start: 8.1, op: 'x100', opText: formatOp('x100'), answer: 810 },{ start: 3450, op: '1/1000', opText: formatOp('1/1000'), answer: 3.45 },{ start: 0.9, op: 'x10', opText: formatOp('x10'), answer: 9 },{ start: 100, op: '1/100', opText: formatOp('1/100'), answer: 1 },{ start: 2.718, op: 'x100', opText: formatOp('x100'), answer: 271.8 } ] },
+            4: { type: 'charge', title: "STAGE 4: 하이퍼드라이브 충전" },
+            5: { type: 'shooting', title: "FINAL STAGE: 소수점 사격장", totalQuestions: 7, lives: 3 }
+        };
+        
+        let currentMissionId = 1, questionIndex = 0, subStageCount = 0, charge = 0, lives = 3;
+        let questionTimeout;
+
+        function showPanel(panelId) {
+            dom.panels.forEach(p => { p.style.display = 'none'; });
+            document.getElementById(panelId).style.display = 'flex';
+        }
+        
+        // === 튜토리얼 스크립트 ===
+        // --- 1단계: 같은 수 만들기 ---
+        function showEquivalentDecimal() {
+            document.getElementById('tut1-number').textContent = "35.0";
+            document.getElementById('tut1-explanation').textContent = "맞아요! 35와 35.0은 같은 수입니다.";
+        }
+
+        // --- 2단계: 숫자 이동 ---
+        const digitStrip = document.getElementById('digit-strip');
+        const tut2Explanation = document.getElementById('tut2-explanation');
+        const digitWidth = 40;
+        let currentDigitOffset = 0;
+
+        function setupTutorialStep2() {
+            const digits = "001234500".split('');
+            digitStrip.innerHTML = digits.map(d => `<span class="digit">${d}</span>`).join('');
+            currentDigitOffset = -0.5 * digitWidth;
+            digitStrip.style.transform = `translateX(${currentDigitOffset}px)`;
+        }
+        
+        function moveDigits(direction, steps, text) {
+            let moveAmount = steps * digitWidth;
+            currentDigitOffset += (direction === 'left' ? -moveAmount : moveAmount);
+            digitStrip.style.transform = `translateX(${currentDigitOffset}px)`;
+            updateExplanation(tut2Explanation, text);
+        }
+
+        // --- 3단계: 소수점 이동 ---
+        const tut3DecimalPoint = document.getElementById('tut3-decimal-point');
+        const tut3Explanation = document.getElementById('tut3-explanation');
+        const tut3DigitWidth = 40;
+        let tut3CurrentPosIndex = 3; 
+        const tut3MaxPosIndex = 5;
+
+        function setupTutorialStep3() {
+            const initialOffset = (tut3CurrentPosIndex - 2.5) * tut3DigitWidth;
+            tut3DecimalPoint.style.transform = `translateX(${initialOffset}px)`;
+        }
+
+        function moveDecimalPoint(direction, steps, text) {
+            if (direction === 'right') {
+                tut3CurrentPosIndex = Math.min(tut3MaxPosIndex, tut3CurrentPosIndex + steps);
+            } else {
+                tut3CurrentPosIndex = Math.max(0, tut3CurrentPosIndex - steps);
+            }
+            const newOffset = (tut3CurrentPosIndex - 2.5) * tut3DigitWidth;
+            tut3DecimalPoint.style.transform = `translateX(${newOffset}px)`;
+            updateExplanation(tut3Explanation, text);
+        }
+
+        // --- 4단계: 0 채우기 (수정된 부분) ---
+        function setupTutorialStep4() {
+            const placeholderZero = document.getElementById('tut4-placeholder-zero');
+            const decimalPoint = document.getElementById('tut4-decimal-point');
+            const digit3 = document.getElementById('tut4-digit-3');
+
+            // 초기 상태: 3.1
+            placeholderZero.style.opacity = 0;
+            decimalPoint.style.order = 2; // .이 3 뒤에 오도록
+            digit3.style.order = 1;
+
+            updateExplanation(document.getElementById('tut4-explanation'), '3.1에서 소수점을 왼쪽으로 옮기면 어떻게 될까요?');
+        }
+        
+        function showPlaceholderZero() {
+            const placeholderZero = document.getElementById('tut4-placeholder-zero');
+            const decimalPoint = document.getElementById('tut4-decimal-point');
+            const digit3 = document.getElementById('tut4-digit-3');
+
+            // 최종 상태: 0.31
+            placeholderZero.style.opacity = 1;
+            decimalPoint.style.order = 0; // .이 3 앞으로 가도록
+            digit3.style.order = 1;
+
+            updateExplanation(document.getElementById('tut4-explanation'), '자연수 자리가 비어서 0이 생겼어요!');
+        }
+
+
+        // --- 공통 설명 업데이트 함수 ---
+        function updateExplanation(element, text) {
+            element.style.opacity = 0;
+            setTimeout(() => {
+                element.textContent = text;
+                element.style.opacity = 1;
+            }, 300);
+        }
+
+        function startMission(missionId) { /* 게임 시작 로직 */
+            currentMissionId = missionId;
+            questionIndex = 0;
+            subStageCount = 0;
+            clearTimeout(questionTimeout);
+            if (missionId === 4) charge = 0;
+            if (missionId === 5) lives = missions[5].lives;
+            dom.missionTitle.textContent = missions[missionId].title;
+            showPanel('game-panel');
+            loadQuestion();
+        }
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            // 튜토리얼 초기화
+            setupTutorialStep2();
+            setupTutorialStep3();
+            setupTutorialStep4();
+
+            // 패널 네비게이션
+            document.getElementById('btn-intro').addEventListener('click', () => showPanel('tutorial-step1-panel'));
+            document.getElementById('btn-tut-step1-next').addEventListener('click', () => showPanel('tutorial-step2-panel'));
+            document.getElementById('btn-tut-step2-next').addEventListener('click', () => showPanel('tutorial-step3-panel'));
+            document.getElementById('btn-tut-step3-next').addEventListener('click', () => {
+                setupTutorialStep4(); // 4단계 패널로 넘어갈 때마다 초기화
+                showPanel('tutorial-step4-panel');
+            });
+            document.getElementById('btn-tut-step4-finish').addEventListener('click', () => showPanel('mission1-intro-panel'));
+            
+            // 미션 시작 버튼들
+            document.getElementById('btn-start-mission1').addEventListener('click', () => startMission(1));
+            document.getElementById('btn-start-mission2').addEventListener('click', () => startMission(2));
+            document.getElementById('btn-start-mission3').addEventListener('click', () => startMission(3));
+            document.getElementById('btn-start-mission4').addEventListener('click', () => startMission(4));
+            document.getElementById('btn-start-mission5').addEventListener('click', () => startMission(5));
+            document.getElementById('btn-restart-game').addEventListener('click', () => location.reload());
+            showPanel('intro-panel');
+        });
+
+        function updateProgressBar() { /* 이하 게임 로직은 이전과 동일 */
+            const mission = missions[currentMissionId];
+            if (!mission.totalQuestions) { document.getElementById('progress-bar-container').style.display = 'none'; return; }
+            document.getElementById('progress-bar-container').style.display = 'block';
+            const progress = (questionIndex / mission.totalQuestions) * 100;
+            dom.progressBar.style.width = `${progress}%`;
+        }
+
+        function loadQuestion() {
+            updateProgressBar();
+            const mission = missions[currentMissionId];
+            const q = mission.questions ? mission.questions[questionIndex] : null;
+
+            dom.interactionArea.innerHTML = '';
+
+            if (mission.type === 'select') {
+                dom.missionDisplay.innerHTML = `현재 좌표 <strong>${q.start}</strong><br>항법 코드: <span class="operation">${q.opText}</span>`;
+                const choices = [q.answer, ...q.choices].sort(() => Math.random() - 0.5);
+                dom.interactionArea.innerHTML = choices.map(c => `<button class="planet">${c}</button>`).join('');
+                dom.interactionArea.querySelectorAll('.planet').forEach((btn, index) => {
+                    btn.addEventListener('click', () => checkAnswer({ type: 'select', selectedValue: choices[index] }));
+                });
+            } else if (mission.type === 'defense') {
+                loadDefenseQuestion();
+            } else if (mission.type === 'input') {
+                dom.missionDisplay.innerHTML = `웜홀 좌표 계산: <strong>${q.start}</strong> <span class="operation">${q.opText}</span><br>좌표를 입력하라!`;
+                dom.interactionArea.innerHTML = `<input type="number" id="input-answer" placeholder="좌표 입력"><button id="btn-submit-answer" class="btn">입력!</button>`;
+                document.getElementById('btn-submit-answer').addEventListener('click', () => checkAnswer({ type: 'input' }));
+                document.getElementById('input-answer').focus();
+            } else if (mission.type === 'charge') {
+                loadChargeQuestion();
+            } else if (mission.type === 'shooting') {
+                loadShootingQuestion();
+            }
+        }
+        
+        function checkAnswer(params) {
+            const mission = missions[currentMissionId];
+            let isCorrect = false;
+
+            if (params.type === 'select') {
+                isCorrect = params.selectedValue === mission.questions[questionIndex].answer;
+            } else if (params.type === 'defense') {
+                isCorrect = params.droppedOp === params.correctOp;
+            } else if (params.type === 'input') {
+                const inputVal = parseFloat(document.getElementById('input-answer').value);
+                isCorrect = Math.abs(inputVal - mission.questions[questionIndex].answer) < 0.0001;
+            } else if (params.type === 'charge') {
+                isCorrect = params.isCorrect;
+                charge += isCorrect ? 25 : -40;
+                if (charge < 0) charge = 0;
+                
+                document.getElementById('charge-bar').style.width = `${charge}%`;
+                dom.missionDisplay.innerHTML = `하이퍼드라이브를 100%까지 충전하라! (현재: ${charge}%)`;
+
+                if (charge >= 100) {
+                    setTimeout(() => showPanel('mission5-intro-panel'), 500);
+                    return;
+                } else if (!isCorrect && charge <= 0) {
+                    handleFailure("에너지가 모두 고갈되었습니다!");
+                    return;
+                }
+                setTimeout(loadChargeQuestion, 500);
+                return;
+            } else if (params.type === 'shooting') {
+                clearTimeout(questionTimeout);
+                isCorrect = params.isCorrect;
+                
+                params.targetElement.classList.add(isCorrect ? 'hit' : 'miss');
+                
+                dom.interactionArea.querySelectorAll('.target').forEach(t => t.style.pointerEvents = 'none');
+
+                if (isCorrect) {
+                    questionIndex++;
+                } else {
+                    lives--;
+                }
+                
+                setTimeout(() => {
+                    if (lives <= 0) {
+                        handleFailure("모든 기회를 소진했습니다!");
+                    } else if (questionIndex >= mission.totalQuestions) {
+                        showPanel('end-panel');
+                    } else {
+                        loadQuestion();
+                    }
+                }, 1000);
+                return; 
+            }
+            
+            if (isCorrect) {
+                questionIndex++;
+                if (params.type === 'defense') subStageCount++;
+                if (subStageCount >= 3) subStageCount = 0;
+                
+                setTimeout(() => {
+                    if (mission.totalQuestions && questionIndex >= mission.totalQuestions) {
+                        if (currentMissionId < 5) { showPanel(`mission${currentMissionId + 1}-intro-panel`); }
+                        else { showPanel('end-panel'); }
+                    } else { loadQuestion(); }
+                }, 1000);
+            } else {
+                handleFailure();
+            }
+        }
+
+        function handleFailure(message = `오답입니다! 이 단계에 다시 도전하여 탐사를 계속하세요!`) {
+            clearTimeout(questionTimeout);
+            dom.gameOverText.textContent = message;
+            dom.gameOverButton.textContent = `스테이지 ${currentMissionId} 재시작`;
+            dom.gameOverButton.onclick = () => startMission(currentMissionId);
+            showPanel('gameover-panel');
+        }
+        
+        let defenseTarget;
+        function loadDefenseQuestion() {
+            if (subStageCount === 0) {
+                const base = Math.random() > 0.5 ? Math.floor(Math.random() * 90 + 10) : parseFloat((Math.random() * 9 + 1).toFixed(2));
+                defenseTarget = parseFloat(base.toFixed(4));
+            }
+            dom.missionDisplay.innerHTML = `목표 숫자: <strong style="font-size: 1.5em;">${defenseTarget}</strong>`;
+            
+            const ops = [{op: 'x10', func: n => n*10, text: formatOp('x10')}, {op: '1/10', func: n => n/10, text: formatOp('1/10')}, {op: 'x100', func: n => n*100, text: formatOp('x100')}, {op: '1/100', func: n => n/100, text: formatOp('1/100')}];
+            const correctOp = ops[Math.floor(Math.random() * ops.length)];
+            const virusNum = parseFloat((defenseTarget / correctOp.func(1)).toFixed(4));
+
+            dom.interactionArea.innerHTML = `
+                <div class="virus">${virusNum}</div>
+                <div id="cannon-dock">
+                    ${ops.map(o => `<div class="cannon" draggable="true" data-op="${o.op}">${o.text}</div>`).join('')}
+                </div>
+            `;
+
+            const virusElement = dom.interactionArea.querySelector('.virus');
+            dom.interactionArea.querySelectorAll('.cannon').forEach(cannon => {
+                cannon.addEventListener('dragstart', e => e.dataTransfer.setData('text/plain', cannon.dataset.op));
+            });
+            virusElement.addEventListener('dragover', e => e.preventDefault());
+            virusElement.addEventListener('drop', e => {
+                e.preventDefault();
+                const droppedOp = e.dataTransfer.getData('text/plain');
+                checkAnswer({ type: 'defense', droppedOp: droppedOp, correctOp: correctOp.op });
+            });
+        }
+
+        function loadChargeQuestion() {
+            updateProgressBar();
+            dom.missionDisplay.innerHTML = `하이퍼드라이브를 100%까지 충전하라! (현재: ${charge}%)`;
+            dom.interactionArea.innerHTML = `<div id="charge-meter-container"><div id="charge-bar"></div></div>`;
+            document.getElementById('charge-bar').style.width = `${charge}%`;
+            
+            const questionType = Math.random() > 0.5 ? 1 : 3;
+            const q = missions[questionType].questions[Math.floor(Math.random() * missions[questionType].questions.length)];
+            
+            const questionDiv = document.createElement('div');
+            questionDiv.innerHTML = `<div>${q.start} ${q.opText} = ?</div>`;
+            
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'charge-options';
+
+            if (questionType === 1) {
+                const choices = [q.answer, ...q.choices].sort(() => Math.random() - 0.5);
+                choices.forEach(c => {
+                    const btn = document.createElement('button');
+                    btn.className = 'btn';
+                    btn.innerHTML = c;
+                    btn.addEventListener('click', () => checkAnswer({type: 'charge', isCorrect: c === q.answer}));
+                    optionsDiv.appendChild(btn);
+                });
+            } else {
+                optionsDiv.innerHTML = `<input type="number" id="input-answer" placeholder="정답 입력"><button id="btn-submit-answer" class="btn">입력!</button>`;
+                setTimeout(() => {
+                    document.getElementById('input-answer').focus();
+                    document.getElementById('btn-submit-answer').addEventListener('click', () => {
+                        const val = parseFloat(document.getElementById('input-answer').value);
+                        checkAnswer({type: 'charge', isCorrect: Math.abs(val - q.answer) < 0.0001});
+                    });
+                }, 0);
+            }
+            dom.interactionArea.appendChild(questionDiv);
+            dom.interactionArea.appendChild(optionsDiv);
+        }
+
+        function loadShootingQuestion() {
+            updateProgressBar();
+            
+            const questionPool = [...missions[1].questions, ...missions[3].questions];
+            const q = questionPool[Math.floor(Math.random() * questionPool.length)];
+            
+            dom.missionDisplay.innerHTML = `<div id="shooting-question"><strong>${q.start}</strong> ${q.opText} = ?</div><div id="shooting-lives">남은 기회: ${'❤️'.repeat(lives)}</div>`;
+            dom.interactionArea.innerHTML = `<div id="shooting-gallery"></div>`;
+            
+            const gallery = document.getElementById('shooting-gallery');
+            const correctAnswer = q.answer;
+            const choices = new Set([correctAnswer]);
+
+            choices.add(parseFloat((correctAnswer * 10).toFixed(4)));
+            choices.add(parseFloat((correctAnswer / 10).toFixed(4)));
+            if (correctAnswer > 1) choices.add(parseFloat((correctAnswer / 100).toFixed(4)));
+            else choices.add(parseFloat((correctAnswer * 100).toFixed(4)));
+
+            const finalChoices = Array.from(choices).sort(() => Math.random() - 0.5).slice(0, 4);
+            if (!finalChoices.includes(correctAnswer)) {
+                finalChoices[0] = correctAnswer;
+                finalChoices.sort(() => Math.random() - 0.5);
+            }
+
+            clearTimeout(questionTimeout);
+            questionTimeout = setTimeout(() => {
+                lives--;
+                if (lives <= 0) {
+                    handleFailure("모든 기회를 소진했습니다!");
+                } else {
+                    loadQuestion();
+                }
+            }, 2000); 
+
+            finalChoices.forEach(choice => {
+                const target = document.createElement('div');
+                target.className = 'target';
+                target.textContent = choice;
+                target.style.top = `${Math.random() * 70}%`;
+                target.style.left = `${Math.random() * 80}%`;
+                
+                target.addEventListener('click', (event) => {
+                    checkAnswer({ 
+                        type: 'shooting', 
+                        isCorrect: choice === correctAnswer, 
+                        targetElement: event.currentTarget 
+                    });
+                });
+                
+                gallery.appendChild(target);
+
+                setTimeout(() => {
+                    if(target.parentNode) target.remove();
+                }, 1800);
+            });
+        }
+    </script>
+</body>
+</html>
